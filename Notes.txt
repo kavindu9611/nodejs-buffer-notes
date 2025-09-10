@@ -1,0 +1,85 @@
+0000 0000 - Lowest value that can hold in 8 bits(0)
+1111 1111 - Biggest values that can hold in 8 bits (255) 
+
+Buffer.allocUnsafe(size) creates a buffer of the given size without clearing the old memory.
+This means it may contain leftover data from other parts of memory.
+
+Buffer.from and Buffer.cancat() examples
+
+Buffer.from()
+
+const str = "Hello World!";
+const buf = Buffer.from(str); // internally allocUnsafe
+console.log(buf);
+// <Buffer 48 65 6c 6c 6f 20 57 6f 72 6c 64 21>
+
+* Node allocates memory fast.
+* Then immediately writes "Hello World!" bytes into the buffer.
+* No leftover memory is exposed — everything is initialized with your data.
+
+
+Buffer.concat()
+
+const buf1 = Buffer.from("Hello ");
+const buf2 = Buffer.from("World!");
+
+const buf3 = Buffer.concat([buf1, buf2]);
+console.log(buf3.toString());
+// "Hello World!"
+
+*Buffer.concat() calculates the total size of all buffers.
+*It allocates memory just big enough using allocUnsafe() internally.
+*Immediately copies the content of buf1 and buf2 into the new buffer.
+*Result: all memory is filled with your data → safe.
+
+
+🔹 Buffer.allocUnsafe(size)
+
+Fast allocation.
+Uses an internal pool of memory (~8 KB chunks by default) that Node.js manages.
+When you request a buffer, it takes a slice from this pool.
+If there’s leftover memory in the pool, your buffer may share memory with other buffers created from the same pool.
+👉 This is fast, but if you don’t overwrite the buffer right away, you could:
+    See garbage data from memory.
+    Accidentally leak sensitive data if reused.
+
+
+🔹 Buffer.allocUnsafeSlow(size)
+
+Slower allocation, but guarantees a fresh standalone memory allocation.
+Does not use the internal memory pool.
+Each call creates an independent Buffer.
+Safer if you’re dealing with large or long-lived buffers and want to avoid accidental memory sharing.
+
+🔹 Example
+// Normal unsafe allocation (from pool)
+const buf1 = Buffer.allocUnsafe(10);
+const buf2 = Buffer.allocUnsafe(10);
+
+console.log(buf1.buffer === buf2.buffer); 
+// true (they might share the same underlying ArrayBuffer)
+
+// Slow unsafe allocation (no pool)
+const buf3 = Buffer.allocUnsafeSlow(10);
+const buf4 = Buffer.allocUnsafeSlow(10);
+
+console.log(buf3.buffer === buf4.buffer); 
+// false (they are completely separate allocations)
+
+🔹 When to Use
+
+Buffer.allocUnsafe(size)
+
+Best for small, short-lived buffers.
+Very fast because it reuses memory pools.
+Make sure to overwrite the buffer before use.
+
+Buffer.allocUnsafeSlow(size)
+Best for large buffers or buffers that will live a long time.
+Prevents pool-sharing issues.
+More memory safe but a bit slower.
+
+✅ Rule of thumb:
+Use Buffer.alloc(size) if you want safe, zeroed memory.
+Use Buffer.allocUnsafe(size) if you want performance and will overwrite every byte.
+Use Buffer.allocUnsafeSlow(size) if you need a standalone, private buffer not tied to the pool.
